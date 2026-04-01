@@ -169,6 +169,12 @@
             100% { opacity: 0.9; filter: blur(25px); }
         }
 
+        .highlight {
+            color: var(--secondary);
+            font-weight: 700;
+            text-shadow: 0 0 15px var(--secondary-glow);
+        }
+
         /* Responsive */
         @media (max-width: 768px) {
             .line-1 { font-size: 1.2rem; }
@@ -187,7 +193,7 @@
     <div class="overlay"></div>
     
     <div class="container">
-        <div class="text-line line-1">Chinnu, I can't make you</div>
+        <div class="text-line line-1"><span class="highlight">Chinnu</span>, I can't make you</div>
         <div class="text-line line-2">APRIL-FOOL because you are already...</div>
         <div class="text-line punchline">BEAUTI-FOOL</div>
     </div>
