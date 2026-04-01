@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Surprise!</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --primary: #f0f0f0;
+            --accent: #ff0055;
+            --accent-glow: rgba(255, 0, 85, 0.6);
+            --secondary: #00f0ff;
+            --secondary-glow: rgba(0, 240, 255, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Particle Canvas */
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            opacity: 0.6;
+        }
+
+        /* Overlay to give depth */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, transparent 0%, var(--bg-color) 100%);
+            z-index: 2;
+        }
+
+        /* Container for content */
+        .container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 2rem;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            perspective: 1000px;
+        }
+
+        .text-line {
+            opacity: 0;
+            transform: translateY(30px);
+            filter: blur(5px);
+            will-change: transform, opacity, filter;
+        }
+
+        .line-1 {
+            font-size: 1.5rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: #ccc;
+            animation: textReveal 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            animation-delay: 0.5s;
+        }
+
+        .line-2 {
+            font-size: 2rem;
+            font-weight: 400;
+            animation: textReveal 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            animation-delay: 1.8s;
+        }
+
+        .punchline {
+            font-size: 5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            background: linear-gradient(45deg, var(--accent), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-top: 1rem;
+            filter: drop-shadow(0 0 20px var(--accent-glow));
+            
+            /* Hide initially */
+            opacity: 0;
+            transform: scale(0.5) rotateX(45deg);
+            
+            animation: punchlineReveal 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation-delay: 3s;
+            
+            position: relative;
+        }
+
+        .punchline::after {
+            content: 'BEAUTY-FOOL';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, var(--secondary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            z-index: -1;
+            filter: blur(15px);
+            opacity: 0;
+            animation: pulseGlow 2s infinite alternate;
+            animation-delay: 4.5s;
+        }
+
+        /* Confetti or spark elements */
+        .spark {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        @keyframes textReveal {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+                filter: blur(0);
+            }
+        }
+
+        @keyframes punchlineReveal {
+            0% {
+                opacity: 0;
+                transform: scale(0.5) rotateX(45deg);
+                filter: drop-shadow(0 0 0px var(--accent-glow));
+            }
+            60% {
+                opacity: 1;
+                transform: scale(1.1) rotateX(-10deg);
+                filter: drop-shadow(0 0 40px var(--accent-glow));
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) rotateX(0deg);
+                filter: drop-shadow(0 0 25px var(--accent-glow));
+            }
+        }
+
+        @keyframes pulseGlow {
+            0% { opacity: 0.5; filter: blur(10px); }
+            100% { opacity: 0.9; filter: blur(25px); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .line-1 { font-size: 1.2rem; }
+            .line-2 { font-size: 1.5rem; }
+            .punchline { font-size: 3.5rem; }
+        }
+        @media (max-width: 480px) {
+            .line-1 { font-size: 1rem; }
+            .line-2 { font-size: 1.2rem; }
+            .punchline { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div class="overlay"></div>
+    
+    <div class="container">
+        <div class="text-line line-1">I can't make you an</div>
+        <div class="text-line line-2">April Fool because you are already...</div>
+        <div class="text-line punchline">BEAUTY-FOOL</div>
+    </div>
+
+    <script>
+        // Particle System for the animated background
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let particles = [];
+        
+        // Colors matching the theme
+        const colors = ['#ff0055', '#00f0ff', '#ffffff'];
+
+        function initCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 2 + 0.5;
+                this.speedX = Math.random() * 1 - 0.5;
+                this.speedY = Math.random() * 1 - 0.5;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.life = Math.random();
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                // Wrap around edges
+                if (this.x > width) this.x = 0;
+                else if (this.x < 0) this.x = width;
+                
+                if (this.y > height) this.y = 0;
+                else if (this.y < 0) this.y = height;
+                
+                // Twinkle effect
+                this.life += 0.01;
+                this.alpha = (Math.sin(this.life) + 1) / 2 * 0.8 + 0.2;
+            }
+            
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                ctx.fill();
+            }
+        }
+
+        function createParticles() {
+            particles = [];
+            let quantity = (width * height) / 10000; 
+            for (let i = 0; i < quantity; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Connect particles that are close to each other
+            for(let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                
+                for(let j = i; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if(distance < 100) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = particles[i].color;
+                        // Reduce line opacity based on distance
+                        ctx.globalAlpha = (1 - distance/100) * 0.15;
+                        ctx.lineWidth = 0.5;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            requestAnimationFrame(animateCanvas);
+        }
+
+        // Add sparks when the punchline hits
+        setTimeout(() => {
+            const container = document.querySelector('.container');
+            const rect = container.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            // Generate a burst of extra moving particles
+            for(let i=0; i<30; i++) {
+                const p = new Particle();
+                p.x = centerX;
+                p.y = centerY;
+                p.size = Math.random() * 3 + 1;
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = Math.random() * 5 + 2;
+                p.speedX = Math.cos(angle) * velocity;
+                p.speedY = Math.sin(angle) * velocity;
+                particles.push(p);
+            }
+        }, 3000); // 3s matches the punchline reveal delay
+
+        window.addEventListener('resize', () => {
+            initCanvas();
+            createParticles();
+        });
+
+        initCanvas();
+        createParticles();
+        animateCanvas();
+    </script>
+</body>
+</html>
